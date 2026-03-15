@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ER Call Bell — Baseline Data Log</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f5;
+      padding: 24px;
+      color: #111;
+    }
+
+    .page-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .page-header h1 { font-size: 22px; font-weight: 800; }
+    .page-header p  { font-size: 13px; color: #666; margin-top: 4px; }
+
+    .summary-bar {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .summary-card {
+      flex: 1;
+      min-width: 120px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px 18px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .summary-card .val { font-size: 28px; font-weight: 800; color: #1a1a2e; }
+    .summary-card .lbl { font-size: 12px; color: #888; margin-top: 2px; }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: #1a1a2e; color: #fff; }
+    .btn-danger  { background: #fee2e2; color: #b91c1c; }
+    .btn-export  { background: #dcfce7; color: #15803d; }
+
+    /* ── ADD FORM ── */
+    .add-form {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      display: none;
+    }
+    .add-form.open { display: block; }
+    .add-form h2 { font-size: 16px; margin-bottom: 16px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 12px; font-weight: 600; color: #555; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 15px;
+      background: #fafafa;
+    }
+    .form-group textarea { resize: vertical; min-height: 60px; }
+
+    .form-actions { margin-top: 16px; display: flex; gap: 10px; }
+
+    /* ── TABLE ── */
+    .table-wrap {
+      background: #fff;
+      border-radius: 12px;
+      padding: 0;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead th {
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #888;
+      border-bottom: 1px solid #eee;
+      white-space: nowrap;
+    }
+    tbody td { padding: 12px 14px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #fafafa; }
+
+    .category-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .cat-pain      { background: #fee2e2; color: #b91c1c; }
+    .cat-bathroom  { background: #dbeafe; color: #1d4ed8; }
+    .cat-temp      { background: #ffedd5; color: #c2410c; }
+    .cat-bed       { background: #dcfce7; color: #15803d; }
+    .cat-other     { background: #f3f4f6; color: #374151; }
+
+    .response-time {
+      font-weight: 700;
+      color: #1a1a2e;
+    }
+    .response-time.slow { color: #b91c1c; }
+    .response-time.ok   { color: #d97706; }
+    .response-time.fast { color: #15803d; }
+
+    .del-btn {
+      padding: 4px 10px;
+      background: none;
+      border: 1px solid #eee;
+      border-radius: 6px;
+      color: #ccc;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .del-btn:hover { border-color: #f87171; color: #f87171; }
+
+    .empty-row td { text-align: center; padding: 40px; color: #aaa; font-size: 14px; }
+
+    @media print {
+      .controls, .add-form, .btn, .del-btn { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .summary-bar { margin-bottom: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>ER Call Bell — Baseline Data Log</h1>
+  <p>Pre-intervention • Target: 30 events • <span id="date-label"></span></p>
+</div>
+
+<!-- Summary -->
+<div class="summary-bar">
+  <div class="summary-card">
+    <div class="val" id="s-total">0</div>
+    <div class="lbl">Events Logged</div>
+  </div>
+  <div class="summary-card">
+    <div class="val" id="s-remaining">30</div>
+    <div class="lbl">Remaining</div>
+  </div>
+  <div class="summary-card">
+    <div class="val" id="s-avg">—</div>
+    <div class="lbl">Avg Response (min)</div>
+  </div>
+  <div class="summary-card">
+    <div class="val" id="s-pain">0</div>
+    <div class="lbl">Pain / Meds</div>
+  </div>
+</div>
+
+<!-- Controls -->
+<div class="controls">
+  <button class="btn btn-primary" onclick="toggleForm()">+ Log Event</button>
+  <button class="btn btn-export" onclick="exportCSV()">Export CSV</button>
+  <button class="btn btn-danger" onclick="clearAll()">Clear All</button>
+</div>
+
+<!-- Add Form -->
+<div class="add-form" id="add-form">
+  <h2>Log a Call Bell Event</h2>
+  <div class="form-grid">
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="f-date" />
+    </div>
+    <div class="form-group">
+      <label>Bed #</label>
+      <input type="text" id="f-bed" placeholder="e.g. 7" />
+    </div>
+    <div class="form-group">
+      <label>Bell Pressed (time)</label>
+      <input type="time" id="f-bell-time" />
+    </div>
+    <div class="form-group">
+      <label>Staff Arrived (time)</label>
+      <input type="time" id="f-arrive-time" />
+    </div>
+    <div class="form-group">
+      <label>Request Category</label>
+      <select id="f-category">
+        <option value="">— Select —</option>
+        <option value="Pain / Medication">💊 Pain / Medication</option>
+        <option value="Bathroom">🚻 Bathroom</option>
+        <option value="Too Cold / Too Hot">🌡️ Too Cold / Too Hot</option>
+        <option value="Bed Adjustment">🛏️ Bed Adjustment</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Who Responded</label>
+      <select id="f-responder">
+        <option value="">— Select —</option>
+        <option value="Nurse">Nurse</option>
+        <option value="Support Staff">Support Staff</option>
+        <option value="Both">Both</option>
+      </select>
+    </div>
+    <div class="form-group full">
+      <label>Notes (optional)</label>
+      <textarea id="f-notes" placeholder="Any context — patient complaint, delay reason, etc."></textarea>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" onclick="saveEvent()">Save</button>
+    <button class="btn" style="background:#f3f4f6" onclick="toggleForm()">Cancel</button>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Date</th>
+        <th>Bed</th>
+        <th>Category</th>
+        <th>Bell Time</th>
+        <th>Arrival Time</th>
+        <th>Response Time</th>
+        <th>Responder</th>
+        <th>Notes</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="log-body">
+      <tr class="empty-row"><td colspan="10">No events logged yet — tap "+ Log Event" to start</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+  let events = JSON.parse(localStorage.getItem('callbell_baseline') || '[]');
+
+  // Set today's date
+  document.getElementById('date-label').textContent = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  document.getElementById('f-date').valueAsDate = new Date();
+
+  function toggleForm() {
+    document.getElementById('add-form').classList.toggle('open');
+  }
+
+  function calcMinutes(bell, arrive) {
+    if (!bell || !arrive) return null;
+    const [bh, bm] = bell.split(':').map(Number);
+    const [ah, am] = arrive.split(':').map(Number);
+    const diff = (ah * 60 + am) - (bh * 60 + bm);
+    return diff >= 0 ? diff : diff + 1440; // handle midnight crossover
+  }
+
+  function saveEvent() {
+    const date     = document.getElementById('f-date').value;
+    const bed      = document.getElementById('f-bed').value.trim();
+    const bellTime = document.getElementById('f-bell-time').value;
+    const arrive   = document.getElementById('f-arrive-time').value;
+    const category = document.getElementById('f-category').value;
+    const responder= document.getElementById('f-responder').value;
+    const notes    = document.getElementById('f-notes').value.trim();
+
+    if (!bed || !category) { alert('Bed # and Category are required.'); return; }
+
+    events.push({ id: Date.now(), date, bed, bellTime, arrive, category, responder, notes });
+    localStorage.setItem('callbell_baseline', JSON.stringify(events));
+
+    // Reset form fields
+    document.getElementById('f-bed').value = '';
+    document.getElementById('f-bell-time').value = '';
+    document.getElementById('f-arrive-time').value = '';
+    document.getElementById('f-category').value = '';
+    document.getElementById('f-responder').value = '';
+    document.getElementById('f-notes').value = '';
+    document.getElementById('add-form').classList.remove('open');
+
+    render();
+  }
+
+  function deleteEvent(id) {
+    events = events.filter(e => e.id !== id);
+    localStorage.setItem('callbell_baseline', JSON.stringify(events));
+    render();
+  }
+
+  function clearAll() {
+    if (confirm('Clear all logged events? This cannot be undone.')) {
+      events = [];
+      localStorage.setItem('callbell_baseline', JSON.stringify(events));
+      render();
+    }
+  }
+
+  function categoryClass(cat) {
+    if (cat.includes('Pain')) return 'cat-pain';
+    if (cat.includes('Bathroom')) return 'cat-bathroom';
+    if (cat.includes('Cold') || cat.includes('Hot')) return 'cat-temp';
+    if (cat.includes('Bed')) return 'cat-bed';
+    return 'cat-other';
+  }
+
+  function responseClass(mins) {
+    if (mins === null) return '';
+    if (mins <= 3) return 'fast';
+    if (mins <= 7) return 'ok';
+    return 'slow';
+  }
+
+  function render() {
+    const tbody = document.getElementById('log-body');
+
+    if (events.length === 0) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="10">No events logged yet — tap "+ Log Event" to start</td></tr>';
+      updateSummary([]);
+      return;
+    }
+
+    tbody.innerHTML = events.map((e, i) => {
+      const mins = calcMinutes(e.bellTime, e.arrive);
+      const minsDisplay = mins !== null ? `${mins} min` : '—';
+      const rClass = responseClass(mins);
+      return `
+        <tr>
+          <td style="color:#aaa">${i + 1}</td>
+          <td>${e.date || '—'}</td>
+          <td><strong>Bed ${e.bed}</strong></td>
+          <td><span class="category-badge ${categoryClass(e.category)}">${e.category}</span></td>
+          <td>${e.bellTime || '—'}</td>
+          <td>${e.arrive || '—'}</td>
+          <td><span class="response-time ${rClass}">${minsDisplay}</span></td>
+          <td>${e.responder || '—'}</td>
+          <td style="color:#888;font-size:13px">${e.notes || ''}</td>
+          <td><button class="del-btn" onclick="deleteEvent(${e.id})">✕</button></td>
+        </tr>`;
+    }).join('');
+
+    updateSummary(events);
+  }
+
+  function updateSummary(evts) {
+    const total = evts.length;
+    const times = evts.map(e => calcMinutes(e.bellTime, e.arrive)).filter(m => m !== null);
+    const avg   = times.length ? (times.reduce((a, b) => a + b, 0) / times.length).toFixed(1) : '—';
+    const pain  = evts.filter(e => e.category.includes('Pain')).length;
+
+    document.getElementById('s-total').textContent     = total;
+    document.getElementById('s-remaining').textContent = Math.max(0, 30 - total);
+    document.getElementById('s-avg').textContent       = avg;
+    document.getElementById('s-pain').textContent      = pain;
+  }
+
+  function exportCSV() {
+    if (events.length === 0) { alert('No events to export.'); return; }
+    const headers = ['#', 'Date', 'Bed', 'Category', 'Bell Time', 'Arrive Time', 'Response (min)', 'Responder', 'Notes'];
+    const rows = events.map((e, i) => {
+      const mins = calcMinutes(e.bellTime, e.arrive);
+      return [i+1, e.date, `Bed ${e.bed}`, e.category, e.bellTime, e.arrive, mins ?? '', e.responder, `"${e.notes}"`].join(',');
+    });
+    const csv = [headers.join(','), ...rows].join('\n');
+    const a = document.createElement('a');
+    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+    a.download = 'callbell_baseline.csv';
+    a.click();
+  }
+
+  render();
+</script>
+</body>
+</html>

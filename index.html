@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ER Smart Call Bell — Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      min-height: 100vh;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: #161b22;
+      border-bottom: 1px solid #21262d;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .topbar-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #58a6ff;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .tab-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      padding: 6px 16px;
+      border: 1px solid #30363d;
+      background: transparent;
+      color: #8b949e;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab.active { background: #58a6ff; color: #0d1117; border-color: #58a6ff; }
+    .demo-btn {
+      padding: 6px 16px;
+      background: #f0883e;
+      color: #0d1117;
+      border: none;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+    }
+    .demo-btn:hover { background: #d97706; }
+    .fs-btn {
+      padding: 6px 12px;
+      background: #21262d;
+      color: #8b949e;
+      border: 1px solid #30363d;
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* ── SCREENS ── */
+    .screen { display: none; }
+    .screen.visible { display: flex; }
+
+    /* ─────────────────────────────
+       PATIENT SCREEN
+    ───────────────────────────── */
+    #patient-screen {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100vh - 52px);
+      padding: 32px 24px;
+      background: #f8fafc;
+    }
+    .patient-header { text-align: center; margin-bottom: 36px; }
+    .patient-header h1 { font-size: 30px; font-weight: 800; color: #1a1a2e; }
+    .patient-header p { font-size: 16px; color: #666; margin-top: 8px; }
+
+    .bed-selector {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .bed-selector label { font-size: 13px; color: #888; font-weight: 600; }
+    .bed-selector select {
+      padding: 6px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: #333;
+    }
+
+    .request-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      width: 100%;
+      max-width: 500px;
+    }
+    .request-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 32px 16px;
+      border: none;
+      border-radius: 22px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+      min-height: 145px;
+    }
+    .request-btn:active { transform: scale(0.97); }
+    .request-btn .icon { font-size: 44px; }
+    .request-btn.full { grid-column: 1 / -1; min-height: 90px; flex-direction: row; gap: 16px; padding: 20px 32px; font-size: 16px; }
+
+    .btn-pain     { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+    .btn-bathroom { background: linear-gradient(135deg, #3498db, #2980b9); }
+    .btn-temp     { background: linear-gradient(135deg, #e67e22, #d35400); }
+    .btn-bed      { background: linear-gradient(135deg, #27ae60, #219a52); }
+    .btn-other    { background: linear-gradient(135deg, #7f8c8d, #636e72); }
+
+    #confirm-screen {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100vh - 52px);
+      background: #f8fafc;
+      text-align: center;
+      padding: 32px;
+    }
+    .confirm-circle {
+      width: 100px; height: 100px;
+      border-radius: 50%;
+      background: #e8f5e9;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 52px;
+      margin-bottom: 24px;
+    }
+    .confirm-title { font-size: 34px; font-weight: 800; color: #27ae60; margin-bottom: 10px; }
+    .confirm-msg { font-size: 18px; color: #555; max-width: 300px; line-height: 1.5; }
+    .confirm-pill {
+      margin-top: 20px;
+      padding: 10px 28px;
+      background: #fff;
+      border-radius: 30px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #333;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .confirm-sub { margin-top: 28px; font-size: 13px; color: #aaa; }
+    .new-req-btn {
+      margin-top: 12px;
+      padding: 12px 30px;
+      background: #1a1a2e;
+      color: #fff;
+      border: none;
+      border-radius: 30px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ─────────────────────────────
+       STATION SCREENS
+    ───────────────────────────── */
+    .station-screen {
+      flex-direction: column;
+      min-height: calc(100vh - 52px);
+      padding: 20px 24px;
+      background: #0d1117;
+    }
+
+    .station-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .station-title { font-size: 20px; font-weight: 800; letter-spacing: 1px; }
+    .nurse-color { color: #58a6ff; }
+    .support-color { color: #3fb950; }
+    .station-clock { font-size: 13px; color: #8b949e; text-align: right; }
+
+    .stats-row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .stat-card {
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .stat-urgent  { background: #3d1515; color: #f85149; }
+    .stat-pending { background: #1f2d1f; color: #3fb950; }
+    .stat-done    { background: #1a1f2e; color: #8b949e; }
+
+    .req-table { width: 100%; border-collapse: collapse; }
+    .req-table th {
+      text-align: left; padding: 9px 12px;
+      font-size: 11px; text-transform: uppercase;
+      letter-spacing: 1px; color: #8b949e;
+      border-bottom: 1px solid #21262d;
+    }
+    .req-table td { padding: 12px; border-bottom: 1px solid #161b22; vertical-align: middle; font-size: 14px; }
+
+    tr.row-urgent  td { background: #1e0f0f; }
+    tr.row-mine    td { background: #161b22; }
+    tr.row-aware   td { background: #0d1117; opacity: 0.5; }
+    tr.row-done    td { background: #0d1117; opacity: 0.35; }
+
+    .bed-tag {
+      display: inline-block;
+      padding: 3px 11px;
+      background: #21262d;
+      border-radius: 20px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .role-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 7px;
+    }
+    .badge-nurse   { background: #1f3a5f; color: #58a6ff; }
+    .badge-support { background: #1a2f1a; color: #3fb950; }
+    .badge-aware   { background: #21262d; color: #555; font-style: italic; }
+
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+    .dot-urgent  { background: #f85149; }
+    .dot-pending { background: #f0883e; }
+    .dot-done    { background: #3fb950; }
+
+    .resolve-btn {
+      padding: 5px 14px;
+      border: 1px solid #3fb950;
+      background: transparent;
+      color: #3fb950;
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .resolve-btn:hover { background: #3fb950; color: #000; }
+
+    .empty-msg { text-align: center; padding: 50px 20px; color: #8b949e; font-size: 15px; }
+    .sim-btn {
+      margin-top: 20px;
+      padding: 10px 18px;
+      background: #161b22;
+      color: #8b949e;
+      border: 1px dashed #30363d;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .sim-btn:hover { background: #21262d; }
+
+    /* ── DEMO OVERLAY ── */
+    .demo-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 24px;
+    }
+    .demo-overlay.open { display: flex; }
+    .demo-panel {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 520px;
+      margin-bottom: 8px;
+    }
+    .demo-panel h2 { font-size: 16px; font-weight: 800; color: #f0883e; margin-bottom: 6px; }
+    .demo-panel p { font-size: 13px; color: #8b949e; margin-bottom: 16px; line-height: 1.5; }
+    .demo-steps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .demo-step {
+      padding: 10px 14px;
+      background: #21262d;
+      border-radius: 10px;
+      font-size: 13px;
+      color: #e6edf3;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+    }
+    .demo-step:hover { border-color: #f0883e; color: #f0883e; }
+    .demo-step.done { opacity: 0.4; text-decoration: line-through; }
+    .demo-close {
+      width: 100%;
+      padding: 10px;
+      background: #21262d;
+      color: #8b949e;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <div class="topbar-title">ER Smart Call Bell</div>
+  <div class="tab-group">
+    <button class="tab active" onclick="setView('patient')">Patient Tablet</button>
+    <button class="tab" onclick="setView('nurse')">Nurse Station</button>
+    <button class="tab" onclick="setView('support')">Support Staff</button>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="demo-btn" onclick="toggleDemo()">▶ Demo Mode</button>
+    <button class="fs-btn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+  </div>
+</div>
+
+<!-- ── PATIENT SCREEN ── -->
+<div id="patient-screen" class="screen visible">
+  <div class="patient-header">
+    <h1>How can we help you?</h1>
+    <p>Tap what you need — someone will come to you.</p>
+  </div>
+  <div class="bed-selector">
+    <label>You are in:</label>
+    <select id="patient-bed">
+      <option value="1">Bed 1</option>
+      <option value="2">Bed 2</option>
+      <option value="3">Bed 3</option>
+      <option value="4" selected>Bed 4</option>
+      <option value="5">Bed 5</option>
+      <option value="6">Bed 6</option>
+      <option value="7">Bed 7</option>
+      <option value="8">Bed 8</option>
+    </select>
+  </div>
+  <div class="request-grid">
+    <button class="request-btn btn-pain" onclick="sendRequest('Pain / Medication','💊','nurse')">
+      <span class="icon">💊</span>Pain / Medication
+    </button>
+    <button class="request-btn btn-bathroom" onclick="sendRequest('Bathroom','🚻','support')">
+      <span class="icon">🚻</span>Bathroom
+    </button>
+    <button class="request-btn btn-temp" onclick="sendRequest('Too Cold / Too Hot','🌡️','support')">
+      <span class="icon">🌡️</span>Too Cold / Too Hot
+    </button>
+    <button class="request-btn btn-bed" onclick="sendRequest('Bed Adjustment','🛏️','support')">
+      <span class="icon">🛏️</span>Bed Adjustment
+    </button>
+    <button class="request-btn btn-other full" onclick="sendRequest('Other','🔔','nurse')">
+      <span class="icon">🔔</span>Other
+    </button>
+  </div>
+</div>
+
+<!-- ── CONFIRMATION SCREEN ── -->
+<div id="confirm-screen" class="screen">
+  <div class="confirm-circle">✅</div>
+  <div class="confirm-title">Got it!</div>
+  <div class="confirm-msg">A staff member has been notified and is on their way.</div>
+  <div class="confirm-pill" id="confirm-pill"></div>
+  <div class="confirm-sub" id="confirm-sub">Returning to home in 10s…</div>
+  <button class="new-req-btn" onclick="showPatient()">New Request</button>
+</div>
+
+<!-- ── NURSE SCREEN ── -->
+<div id="nurse-screen" class="screen station-screen">
+  <div class="station-header">
+    <div>
+      <div class="station-title nurse-color">NURSE STATION</div>
+      <div style="font-size:12px;color:#8b949e;margin-top:2px">Peace Arch Hospital — ED Hallway</div>
+    </div>
+    <div class="station-clock" id="nurse-clock"></div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card stat-urgent" id="n-stat-urgent">🔴 0 Urgent</div>
+    <div class="stat-card stat-pending" id="n-stat-pending">● 0 Your Requests</div>
+    <div class="stat-card stat-done" id="n-stat-done">✓ 0 Resolved</div>
+  </div>
+  <table class="req-table">
+    <thead><tr>
+      <th>Bed</th><th>Request</th><th>Time</th><th>Status</th><th></th>
+    </tr></thead>
+    <tbody id="nurse-body"></tbody>
+  </table>
+  <div id="nurse-empty" class="empty-msg">No active requests</div>
+  <button class="sim-btn" onclick="simRequest(); renderAll()">+ Simulate patient request</button>
+</div>
+
+<!-- ── SUPPORT SCREEN ── -->
+<div id="support-screen" class="screen station-screen">
+  <div class="station-header">
+    <div>
+      <div class="station-title support-color">SUPPORT STAFF</div>
+      <div style="font-size:12px;color:#8b949e;margin-top:2px">Peace Arch Hospital — ED Hallway</div>
+    </div>
+    <div class="station-clock" id="support-clock"></div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card stat-pending" id="s-stat-pending">● 0 Your Requests</div>
+    <div class="stat-card stat-done" id="s-stat-done">✓ 0 Resolved</div>
+  </div>
+  <table class="req-table">
+    <thead><tr>
+      <th>Bed</th><th>Request</th><th>Time</th><th>Status</th><th></th>
+    </tr></thead>
+    <tbody id="support-body"></tbody>
+  </table>
+  <div id="support-empty" class="empty-msg">No active requests</div>
+  <button class="sim-btn" onclick="simRequest(); renderAll()">+ Simulate patient request</button>
+</div>
+
+<!-- ── DEMO OVERLAY ── -->
+<div class="demo-overlay" id="demo-overlay" onclick="handleOverlayClick(event)">
+  <div class="demo-panel">
+    <h2>▶ Demo Mode — Guided Walkthrough</h2>
+    <p>Click each step in order to walk your audience through the full system. Each step fires automatically.</p>
+    <div class="demo-steps" id="demo-steps"></div>
+    <button class="demo-close" onclick="toggleDemo()">Close</button>
+  </div>
+</div>
+
+<script>
+  const requests = [];
+  let countdown = null;
+  const BEDS = [1,2,3,4,5,6,7,8];
+
+  const SIM_POOL = [
+    { label:'Pain / Medication', icon:'💊', owner:'nurse' },
+    { label:'Bathroom',          icon:'🚻', owner:'support' },
+    { label:'Too Cold / Too Hot',icon:'🌡️', owner:'support' },
+    { label:'Bed Adjustment',    icon:'🛏️', owner:'support' },
+    { label:'Other',             icon:'🔔', owner:'nurse' },
+  ];
+
+  const DEMO_SCRIPT = [
+    { label: '① Patient in Bed 3 requests Pain / Medication', fn: () => injectRequest(3,'Pain / Medication','💊','nurse') },
+    { label: '② Switch to Nurse Station — see the alert', fn: () => setView('nurse') },
+    { label: '③ Patient in Bed 7 requests Bathroom', fn: () => injectRequest(7,'Bathroom','🚻','support') },
+    { label: '④ Switch to Support Staff — see their request', fn: () => setView('support') },
+    { label: '⑤ Patient in Bed 1 requests Too Cold / Too Hot', fn: () => injectRequest(1,'Too Cold / Too Hot','🌡️','support') },
+    { label: '⑥ Support Staff marks Bed 7 Bathroom done', fn: () => resolveByBedLabel(7,'Bathroom') },
+    { label: '⑦ Back to Nurse Station — Pain/Meds still pending', fn: () => setView('nurse') },
+    { label: '⑧ Nurse marks Bed 3 Pain/Meds done', fn: () => resolveByBedLabel(3,'Pain / Medication') },
+    { label: '⑨ Show Patient Tablet view', fn: () => setView('patient') },
+  ];
+
+  // ── View switching ──
+  function setView(v) {
+    ['patient','confirm','nurse','support'].forEach(id => {
+      const el = document.getElementById(id+'-screen');
+      if(el) el.classList.toggle('visible', id === v);
+    });
+    document.querySelectorAll('.tab').forEach((t,i) => {
+      t.classList.toggle('active', ['patient','nurse','support'][i] === v);
+    });
+    if(v==='nurse'||v==='support') renderAll();
+  }
+
+  // ── Patient flow ──
+  function sendRequest(label, icon, owner) {
+    const bed = parseInt(document.getElementById('patient-bed').value);
+    addRequest(bed, label, icon, owner);
+    document.getElementById('patient-screen').classList.remove('visible');
+    document.getElementById('confirm-screen').classList.add('visible');
+    document.getElementById('confirm-pill').textContent = icon + '  ' + label;
+    let s = 10;
+    document.getElementById('confirm-sub').textContent = `Returning to home in ${s}s…`;
+    clearInterval(countdown);
+    countdown = setInterval(() => {
+      s--;
+      document.getElementById('confirm-sub').textContent = `Returning to home in ${s}s…`;
+      if(s<=0){ clearInterval(countdown); showPatient(); }
+    }, 1000);
+  }
+
+  function showPatient() {
+    clearInterval(countdown);
+    document.getElementById('confirm-screen').classList.remove('visible');
+    document.getElementById('patient-screen').classList.add('visible');
+  }
+
+  // ── Request management ──
+  function addRequest(bed, label, icon, owner) {
+    requests.unshift({ id: Date.now(), bed, label, icon, owner, time: new Date(), resolved: false });
+  }
+
+  function injectRequest(bed, label, icon, owner) {
+    addRequest(bed, label, icon, owner);
+    renderAll();
+  }
+
+  function resolveByBedLabel(bed, label) {
+    const r = requests.find(x => !x.resolved && x.bed===bed && x.label===label);
+    if(r) r.resolved = true;
+    renderAll();
+  }
+
+  function resolveById(id) {
+    const r = requests.find(x => x.id===id);
+    if(r) r.resolved = true;
+    renderAll();
+  }
+
+  function simRequest() {
+    const r = SIM_POOL[Math.floor(Math.random()*SIM_POOL.length)];
+    const bed = BEDS[Math.floor(Math.random()*BEDS.length)];
+    addRequest(bed, r.label, r.icon, r.owner);
+  }
+
+  // ── Render ──
+  function timeAgo(d) {
+    const s = Math.floor((new Date()-d)/1000);
+    if(s<60) return s+'s ago';
+    return Math.floor(s/60)+' min ago';
+  }
+
+  function renderStation(role) {
+    const tbody = document.getElementById(role+'-body');
+    const empty = document.getElementById(role+'-empty');
+
+    const sorted = [...requests].sort((a,b) => {
+      if(a.resolved !== b.resolved) return a.resolved?1:-1;
+      const aOwn = a.owner===role, bOwn = b.owner===role;
+      if(aOwn!==bOwn) return aOwn?-1:1;
+      if(!a.resolved && a.label.includes('Pain')) return -1;
+      if(!b.resolved && b.label.includes('Pain')) return 1;
+      return a.time - b.time;
+    });
+
+    tbody.innerHTML = sorted.map(req => {
+      const isOwner = req.owner===role;
+      const isPain  = req.label.includes('Pain');
+      let rowClass  = req.resolved ? 'row-done' : isOwner ? (isPain&&role==='nurse'?'row-urgent':'row-mine') : 'row-aware';
+      const badgeClass = isOwner ? (role==='nurse'?'badge-nurse':'badge-support') : 'badge-aware';
+      const badgeText  = isOwner ? (role==='nurse'?'Nurse':'Support') : 'Aware';
+      const dotClass   = req.resolved ? 'dot-done' : isPain&&isOwner ? 'dot-urgent' : 'dot-pending';
+      const statusText = req.resolved ? 'Resolved' : 'Pending';
+      const canResolve = !req.resolved && (isOwner || role==='nurse');
+      return `<tr class="${rowClass}">
+        <td><span class="bed-tag">Bed ${req.bed}</span></td>
+        <td>${req.icon} ${req.label}<span class="role-badge ${badgeClass}">${badgeText}</span></td>
+        <td style="color:#8b949e;font-size:13px">${timeAgo(req.time)}</td>
+        <td><span class="dot ${dotClass}"></span>${statusText}</td>
+        <td>${canResolve?`<button class="resolve-btn" onclick="resolveById(${req.id})">Mark Done</button>`:''}</td>
+      </tr>`;
+    }).join('');
+
+    const myPending = requests.filter(r=>!r.resolved&&r.owner===role).length;
+    const urgent    = requests.filter(r=>!r.resolved&&r.owner===role&&r.label.includes('Pain')).length;
+    const done      = requests.filter(r=>r.resolved).length;
+
+    if(role==='nurse') {
+      document.getElementById('n-stat-urgent').textContent  = `🔴 ${urgent} Urgent`;
+      document.getElementById('n-stat-pending').textContent = `● ${myPending} Your Requests`;
+      document.getElementById('n-stat-done').textContent    = `✓ ${done} Resolved`;
+    } else {
+      document.getElementById('s-stat-pending').textContent = `● ${myPending} Your Requests`;
+      document.getElementById('s-stat-done').textContent    = `✓ ${done} Resolved`;
+    }
+    empty.style.display = requests.length===0?'block':'none';
+  }
+
+  function renderAll() {
+    renderStation('nurse');
+    renderStation('support');
+  }
+
+  // ── Demo mode ──
+  let demoStep = 0;
+  function toggleDemo() {
+    const ov = document.getElementById('demo-overlay');
+    ov.classList.toggle('open');
+    if(ov.classList.contains('open')) buildDemoSteps();
+  }
+  function handleOverlayClick(e) {
+    if(e.target===document.getElementById('demo-overlay')) toggleDemo();
+  }
+  function buildDemoSteps() {
+    const container = document.getElementById('demo-steps');
+    container.innerHTML = DEMO_SCRIPT.map((s,i) =>
+      `<div class="demo-step ${i<demoStep?'done':''}" onclick="runDemoStep(${i})">${s.label}</div>`
+    ).join('');
+  }
+  function runDemoStep(i) {
+    DEMO_SCRIPT[i].fn();
+    if(i>=demoStep) demoStep = i+1;
+    buildDemoSteps();
+  }
+
+  // ── Clock ──
+  function updateClocks() {
+    const now = new Date();
+    const str = now.toLocaleDateString('en-US',{month:'short',day:'numeric'}) + '  ' +
+                now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('nurse-clock').textContent = str;
+    document.getElementById('support-clock').textContent = str;
+  }
+  updateClocks();
+  setInterval(updateClocks, 30000);
+  setInterval(renderAll, 15000);
+
+  // ── Fullscreen ──
+  function toggleFullscreen() {
+    if(!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  }
+</script>
+</body>
+</html>
